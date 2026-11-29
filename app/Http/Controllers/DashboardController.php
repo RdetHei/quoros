@@ -10,6 +10,7 @@ use App\Models\CharacterRelationship;
 use App\Models\Comment;
 use App\Models\Novel;
 use App\Models\NovelCharacter;
+use App\Models\NovelKeyword;
 use App\Models\NovelRequest;
 use App\Models\PayoutSetting;
 use App\Models\PlotNote;
@@ -939,6 +940,26 @@ class DashboardController extends Controller
         return view('writer.plot', array_merge($shared, compact(
             'novels', 'selectedNovel', 'tabs', 'filter', 'notebookGroups', 'recentNotes', 'activeNote'
         )));
+    }
+
+    public function writerGlossary(Request $request)
+    {
+        $user = Auth::user();
+        [$shared, $stats, $novels, $drafts, $comments, $reviews] = $this->writerSharedData($user);
+        $shared['active'] = 'glossary';
+        $shared['breadcrumbs'] = ['Author Studio', 'Glossary'];
+        $shared['dashboardTitle'] = 'Define the words of your world.';
+
+        $selectedNovel = $novels->firstWhere('id', (int) ($shared['selectedNovelId'] ?? 0)) ?? $novels->first();
+
+        $keywords = $selectedNovel
+            ? NovelKeyword::where('novel_id', $selectedNovel->id)
+                ->orderBy('sort_order')
+                ->orderBy('term')
+                ->get()
+            : collect();
+
+        return view('writer.glossary', array_merge($shared, compact('novels', 'selectedNovel', 'keywords')));
     }
 
     private function writerSharedData(User $user)

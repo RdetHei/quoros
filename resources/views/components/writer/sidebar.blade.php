@@ -121,6 +121,16 @@
                     <span>Plot Notes</span>
                     @if($active === 'plot')<span class="ml-auto h-1.5 w-1.5 rounded-full bg-[#c7a64a]"></span>@endif
                 </a>
+
+                <a href="{{ route('writer.glossary') }}" class="group flex items-center gap-3 rounded-md px-3 py-2 text-[12.5px] font-medium transition-all {{ $active === 'glossary' ? 'border border-[#c7a64a]/25 bg-[#c7a64a]/10 text-[#f2efe8]' : 'text-[#a3a3a3] hover:bg-white/5 hover:text-[#f2efe8]' }}">
+                    <span class="flex h-[22px] w-[22px] items-center justify-center {{ $active === 'glossary' ? 'text-[#c7a64a]' : 'text-[#a3a3a3] group-hover:text-[#f2efe8]' }}">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-[17px] w-[17px]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+                        </svg>
+                    </span>
+                    <span>Glossary</span>
+                    @if($active === 'glossary')<span class="ml-auto h-1.5 w-1.5 rounded-full bg-[#c7a64a]"></span>@endif
+                </a>
             </div>
 
             <div class="space-y-1">
@@ -257,6 +267,12 @@
                     <svg xmlns="http://www.w3.org/2000/svg" class="h-[17px] w-[17px]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
                 </span>
                 <span>Plot Notes</span>
+            </a>
+            <a href="{{ route('writer.glossary') }}" class="group flex items-center gap-3 rounded-md px-3 py-2 text-[12.5px] font-medium transition-all text-[#a3a3a3] hover:bg-white/5 hover:text-[#f2efe8]">
+                <span class="flex h-[22px] w-[22px] items-center justify-center text-[#a3a3a3] group-hover:text-[#f2efe8]">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-[17px] w-[17px]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" /></svg>
+                </span>
+                <span>Glossary</span>
             </a>
         </div>
 

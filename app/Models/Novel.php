@@ -82,6 +82,11 @@ class Novel extends Model
         return $this->hasMany(PlotNote::class);
     }
 
+    public function keywords(): HasMany
+    {
+        return $this->hasMany(NovelKeyword::class)->orderBy('sort_order')->orderBy('id');
+    }
+
     public function viewLogs(): HasMany
     {
         return $this->hasMany(NovelViewLog::class);
@@ -118,6 +123,7 @@ class Novel extends Model
             $novel->bookmarks()->delete();
             $novel->readingHistories()->delete();
             $novel->viewLogs()->delete();
+            $novel->keywords()->delete();
 
             ReadingSession::where('novel_id', $novel->id)->delete();
             UserListItem::where('novel_id', $novel->id)->delete();

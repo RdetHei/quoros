@@ -38,6 +38,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="dns-prefetch" href="https://fonts.googleapis.com">
     <link rel="dns-prefetch" href="https://res.cloudinary.com">
+    <link rel="preconnect" href="https://onetagai.com" crossorigin>
     
     <!-- Optimized Font Loading -->
     <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Outfit:wght@300;400;500;600;700;800&display=swap">
@@ -346,7 +347,16 @@
 
     @auth @include('partials.report-modal') @endauth
     @include('partials.novel-hover-card')
+    @include('partials.keyword-card')
     @include('partials.toast')
+
+    {{-- Terjemahan halaman (OneTag Translate). Kontainer disembunyikan: pilihan
+         bahasa dikendalikan dari panel pengaturan pembaca via window.onetagTranslate.
+         Preferensi tersimpan di localStorage sehingga mengikuti pembaca antar halaman. --}}
+    <div id="google_translate_element" class="hidden" aria-hidden="true"></div>
+    <script src="https://onetagai.com/translate.js"
+            data-languages="{{ collect(config('quoros.translate_languages'))->pluck('code')->implode(',') }}"
+            defer></script>
     @stack('scripts')
 </body>
 </html>

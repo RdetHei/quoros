@@ -251,6 +251,30 @@
 
     .font-family-btn .font-preview { font-size: 1.1rem; opacity: 0.7; }
 
+    .settings-select {
+        width: 100%;
+        height: 2.75rem;
+        border-radius: 0.75rem;
+        font-size: 0.8rem;
+        font-weight: 600;
+        color: #64748b;
+        background-color: #202020;
+        border: 1px solid #333333;
+        padding: 0 2.25rem 0 1rem;
+        transition: background-color 0.15s, color 0.15s, border-color 0.15s;
+        appearance: none;
+        -webkit-appearance: none;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+        background-repeat: no-repeat;
+        background-position: right 0.9rem center;
+        background-size: 1rem;
+        cursor: pointer;
+    }
+
+    .settings-select:hover { background-color: #2d2d2d; color: #f5f5f5; }
+    .settings-select:focus { outline: none; border-color: #ffffff; }
+    .settings-select option { background: #202020; color: #f5f5f5; }
+
     /* ============================================
        MOBILE FAB (Floating Action Button)
      ============================================ */
@@ -626,7 +650,8 @@
     .panel-close-btn,
     .chapter-list-item,
     .font-size-btn,
-    .font-family-btn {
+    .font-family-btn,
+    .settings-select {
         color: var(--reader-muted);
         background: var(--reader-surface-raised);
         border-color: var(--reader-line);
@@ -736,6 +761,7 @@
     'baseUrl'            => url('/'),
     'protectChapter'      => $protectContent ?? false,
     'autoLoadChapters'    => auth()->check() ? (bool) (auth()->user()->auto_load_chapters ?? true) : true,
+    'translateLanguages'  => config('quoros.translate_languages'),
 ]))" class="mx-auto w-full max-w-5xl px-4 sm:px-6 lg:px-8 pt-6 pb-24 sm:pb-16">
 
     {{-- ── Reading progress bar ───────────────────── --}}
@@ -839,7 +865,7 @@
                     </svg>
                 </button>
             </div>
-            <div class="space-y-5">
+            <div class="space-y-5 min-h-0 flex-1 overflow-y-auto">
                 {{-- Font size --}}
                 <div>
                     <label class="settings-label">Ukuran Teks</label>
@@ -881,6 +907,17 @@
                             <span class="absolute left-1 top-1 h-4 w-4 rounded-full bg-slate-300 transition-transform peer-checked:translate-x-5 peer-checked:bg-black"></span>
                         </span>
                     </label>
+                </div>
+                {{-- Bahasa terjemahan halaman (OneTag) --}}
+                <div class="border-t border-slate-800/80 pt-5">
+                    <label class="settings-label">Bahasa</label>
+                    <select data-language-select @change="setLanguage($event.target.value)" class="settings-select">
+                        <option value="">Bahasa Asli (Default)</option>
+                        @foreach(config('quoros.translate_languages', []) as $lang)
+                            <option value="{{ $lang['code'] }}">{{ $lang['label'] }}</option>
+                        @endforeach
+                    </select>
+                    <p class="mt-2 text-[0.68rem] text-slate-400">Terjemahkan isi chapter ke bahasa pilihanmu.</p>
                 </div>
             </div>
         </div>
@@ -1040,6 +1077,17 @@
                                     <span class="absolute left-1 top-1 h-4 w-4 rounded-full bg-slate-300 transition-transform peer-checked:translate-x-5 peer-checked:bg-black"></span>
                                 </span>
                             </label>
+                        </div>
+                        {{-- Bahasa terjemahan halaman (OneTag) --}}
+                        <div class="border-t border-slate-800/80 pt-5">
+                            <label class="settings-label">Bahasa</label>
+                            <select data-language-select @change="setLanguage($event.target.value)" class="settings-select">
+                                <option value="">Bahasa Asli (Default)</option>
+                                @foreach(config('quoros.translate_languages', []) as $lang)
+                                    <option value="{{ $lang['code'] }}">{{ $lang['label'] }}</option>
+                                @endforeach
+                            </select>
+                            <p class="mt-2 text-[0.68rem] text-slate-400">Terjemahkan isi chapter ke bahasa pilihanmu.</p>
                         </div>
                     </div>
 
@@ -1235,6 +1283,8 @@
 
 @push('scripts')
 <script>
+window.quorosKeywords = @json((object) ($keywordMap ?? []));
+
 (function () {
     const el = document.getElementById('pwa-offline-banner');
     if (!el) return;
@@ -1278,6 +1328,8 @@ window.reader = function (config = {}) {
         baseUrl:             config.baseUrl             || '',
         protectChapter:      config.protectChapter      || false,
         autoLoadChapters:    config.autoLoadChapters !== false,
+        translateLanguages:  config.translateLanguages || [],
+        currentLanguage:     '',
         autoloadObserver:    null,
         scrollObserver:      null,
 
@@ -1289,8 +1341,10 @@ window.reader = function (config = {}) {
                 if (savedAutoLoad !== null) this.autoLoadChapters = savedAutoLoad === 'true';
             } catch (e) {}
 
+            this.initLanguage();
+
             // Set initial chapter title for mobile indicator
-            const firstDiv = document.querySelector('#chapters-container > div');
+            const firstDiv = document.querySelector('#chapters-container [data-title]');
             if (firstDiv) this.currentChapterTitle = firstDiv.dataset.title || '';
 
             this.$watch('fontSize',    () => this.updateAllChapters());
@@ -1450,6 +1504,42 @@ window.reader = function (config = {}) {
         updateFontFamily(family) {
             this.fontFamily = family;
             try { localStorage.setItem('reader-font-family', family); } catch (e) {}
+        },
+
+        /* ── Terjemahan (OneTag Translate) ───────── */
+        initLanguage() {
+            let saved = '';
+            try { saved = localStorage.getItem('onetag-translate:lang') || ''; } catch (e) {}
+            this.currentLanguage = saved;
+            this.$nextTick(() => {
+                document.querySelectorAll('[data-language-select]').forEach(el => { el.value = saved; });
+            });
+            if (saved) this.applyLanguage(saved);
+        },
+
+        // Terapkan bahasa ke OneTag. Script dimuat "defer", jadi tunggu sampai siap.
+        applyLanguage(code) {
+            const run = () => {
+                if (!window.onetagTranslate) return false;
+                if (code) window.onetagTranslate.translate(code);
+                else window.onetagTranslate.restore();
+                return true;
+            };
+            if (run()) return;
+            let tries = 0;
+            const timer = setInterval(() => {
+                if (run() || ++tries > 50) clearInterval(timer);
+            }, 100);
+        },
+
+        setLanguage(code) {
+            this.currentLanguage = code || '';
+            try {
+                if (code) localStorage.setItem('onetag-translate:lang', code);
+                else localStorage.removeItem('onetag-translate:lang');
+            } catch (e) {}
+            document.querySelectorAll('[data-language-select]').forEach(el => { el.value = code; });
+            this.applyLanguage(code);
         },
 
         updateAllChapters() {

@@ -23,6 +23,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\NovelController;
 use App\Http\Controllers\NovelCharacterController;
+use App\Http\Controllers\NovelKeywordController;
 use App\Http\Controllers\PlotNoteController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ReactionController;
@@ -162,6 +163,7 @@ Route::middleware(['auth', 'not_banned'])->group(function () {
         Route::get('/codex', [DashboardController::class, 'writerCodex'])->name('codex');
         Route::get('/comments', [DashboardController::class, 'writerComments'])->name('comments');
         Route::get('/plot', [DashboardController::class, 'writerPlotNotes'])->name('plot');
+        Route::get('/glossary', [DashboardController::class, 'writerGlossary'])->name('glossary');
 
         // Plot Notes (CRUD)
         Route::post('/plot', [PlotNoteController::class, 'store'])->name('plot.store');
@@ -192,6 +194,11 @@ Route::middleware(['auth', 'not_banned'])->group(function () {
             // Character Relationships
             Route::post('/{novel}/relationships', [WriterRelationshipController::class, 'store'])->name('relationships.store');
             Route::delete('/{novel}/relationships/{relationship}', [WriterRelationshipController::class, 'destroy'])->name('relationships.destroy');
+
+            // Glossary (kata kunci + penjelasan per novel)
+            Route::post('/{novel}/keywords', [NovelKeywordController::class, 'store'])->name('keywords.store');
+            Route::put('/{novel}/keywords/{keyword}', [NovelKeywordController::class, 'update'])->name('keywords.update');
+            Route::delete('/{novel}/keywords/{keyword}', [NovelKeywordController::class, 'destroy'])->name('keywords.destroy');
 
             Route::resource('{novel}/characters', NovelCharacterController::class)
                 ->except(['show'])

@@ -4,22 +4,48 @@
         novel: {}, 
         x: 0, 
         y: 0,
+        anchorX: 0,
+        anchorY: 0,
         loading: false,
         timer: null,
         init() {
             window.addEventListener('novel-hover-show', (e) => {
                 clearTimeout(this.timer);
-                this.timer = setTimeout(() => {
-                    this.fetchNovel(e.detail.id);
-                    this.x = e.detail.x;
-                    this.y = e.detail.y;
+                this.timer = setTimeout(async () => {
+                    this.anchorX = e.detail.x;
+                    this.anchorY = e.detail.y;
+                    this.position();
                     this.show = true;
+                    await this.fetchNovel(e.detail.id);
+                    this.$nextTick(() => this.position());
                 }, 300);
             });
             window.addEventListener('novel-hover-hide', () => {
                 clearTimeout(this.timer);
                 this.show = false;
             });
+            window.addEventListener('resize', () => {
+                if (this.show) this.position();
+            });
+        },
+        // Hitung posisi agar card selalu berada di dalam viewport.
+        position() {
+            const el = this.$el;
+            const cardW = el.offsetWidth || 288;
+            const cardH = el.offsetHeight || 240;
+            const pad = 12;
+            const vw = window.innerWidth;
+            const vh = window.innerHeight;
+
+            // Default: tampil di kanan elemen; balik ke kiri bila melewati tepi kanan.
+            let left = this.anchorX + 10;
+            if (left + cardW + pad > vw) left = this.anchorX - cardW - 10;
+
+            // Default: center vertikal pada elemen; geser bila melewati tepi atas/bawah.
+            const top = this.anchorY - cardH / 2;
+
+            this.x = Math.max(pad, Math.min(left, vw - cardW - pad));
+            this.y = Math.max(pad, Math.min(top, vh - cardH - pad));
         },
         async fetchNovel(id) {
             this.loading = true;
@@ -37,8 +63,8 @@
      x-cloak
      @mouseenter="show = true"
      @mouseleave="show = false"
-     :style="`position: fixed; left: ${x}px; top: ${y}px; z-index: 9999; transform: translate(10px, -50%);`"
-     class="w-72 bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden pointer-events-auto transition-all duration-200">
+     :style="`position: fixed; left: ${x}px; top: ${y}px; z-index: 9999; max-width: calc(100vw - 24px); max-height: calc(100vh - 24px); overflow-y: auto;`"
+     class="w-72 bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden pointer-events-auto">
     
     <div x-show="loading" class="p-8 flex items-center justify-center">
         <svg class="animate-spin h-6 w-6 text-indigo-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">

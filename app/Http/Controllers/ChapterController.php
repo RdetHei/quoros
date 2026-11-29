@@ -280,10 +280,23 @@ class ChapterController extends Controller
             ->get(['id', 'title', 'slug', 'order']);
 
         $protectContent = ! $isAuthorOrAdmin;
+
+        // Kata kunci (glossary) milik novel ini → dipakai untuk menandai istilah
+        // di dalam chapter dan menyediakan penjelasannya di kartu pembaca.
+        $keywords = $novel->keywords()->get(['id', 'term', 'definition', 'aliases', 'is_case_sensitive']);
+
         $chapterBodyHtml = $this->formatChapterBodyForDisplay(
             $chapter->content,
             $protectContent,
+            $keywords,
         );
+
+        $keywordMap = $keywords->mapWithKeys(fn ($keyword) => [
+            (string) $keyword->id => [
+                'term' => $keyword->term,
+                'definition' => $keyword->definition,
+            ],
+        ])->all();
 
         if (request()->ajax()) {
             return response()->json([
@@ -315,6 +328,7 @@ class ChapterController extends Controller
             'allChapters',
             'protectContent',
             'chapterBodyHtml',
+            'keywordMap',
             'commentsCount',
             'sort',
         ));
@@ -323,7 +337,7 @@ class ChapterController extends Controller
     /**
      * Sisipkan watermark tipis antar blok paragraf (pisah baris kosong). Tanpa watermark jika penulis/admin.
      */
-    private function formatChapterBodyForDisplay(?string $content, bool $withWatermark): string
+    private function formatChapterBodyForDisplay(?string $content, bool $withWatermark, $keywords = null): string
     {
         $raw = $content ?? '';
         
@@ -335,15 +349,53 @@ class ChapterController extends Controller
         $paras = preg_split("/\n\s*\n/", $normalized, -1, PREG_SPLIT_NO_EMPTY);
         
         if (empty($paras)) {
-            return '<p>' . nl2br(e($normalized)) . '</p>';
+            $html = '<p>' . nl2br(e($normalized)) . '</p>';
+        } else {
+            $parts = [];
+            foreach ($paras as $i => $p) {
+                $parts[] = '<p class="mb-5">' . nl2br(e(trim($p))) . '</p>';
+            }
+            $html = implode('', $parts);
         }
 
-        $parts = [];
-        foreach ($paras as $i => $p) {
-            $parts[] = '<p class="mb-5">' . nl2br(e(trim($p))) . '</p>';
+        if ($keywords && $keywords->isNotEmpty()) {
+            $html = $this->highlightKeywords($html, $keywords);
         }
 
-        return implode('', $parts);
+        return $html;
+    }
+
+    /**
+     * Bungkus kemunculan kata kunci dengan <span class="reader-keyword"> agar
+     * pembaca dapat mengkliknya dan melihat penjelasan pada kartu glossary.
+     */
+    private function highlightKeywords(string $html, $keywords): string
+    {
+        $placeholders = [];
+
+        foreach ($keywords as $keyword) {
+            foreach ($keyword->match_terms as $term) {
+                $escaped = e($term);
+                $flags = $keyword->is_case_sensitive ? 'u' : 'iu';
+
+                // Batasi agar tidak memotong kata lain yang mengandung istilah ini.
+                $regex = '/(?<![\p{L}\p{N}_])' . preg_quote($escaped, '/') . '(?![\p{L}\p{N}_])/' . $flags;
+
+                $result = preg_replace_callback($regex, function ($match) use ($keyword, &$placeholders) {
+                    $token = "\x1F" . count($placeholders) . "\x1F";
+                    $placeholders[$token] = '<span class="reader-keyword" role="button" tabindex="0" data-keyword-id="'
+                        . $keyword->id . '">' . $match[0] . '</span>';
+
+                    return $token;
+                }, $html);
+
+                if ($result !== null) {
+                    $html = $result;
+                }
+            }
+        }
+
+        return $placeholders ? strtr($html, $placeholders) : $html;
     }
 
     public function edit(Novel $novel, Chapter $chapter)
