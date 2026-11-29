@@ -1519,6 +1519,8 @@ window.reader = function (config = {}) {
 
         // Terapkan bahasa ke OneTag. Script dimuat "defer", jadi tunggu sampai siap.
         applyLanguage(code) {
+            // Mode engine="browser": terjemahan hanya bisa lewat Translator API bawaan browser.
+            if (code && !this.supportsBrowserTranslate()) return;
             const run = () => {
                 if (!window.onetagTranslate) return false;
                 if (code) window.onetagTranslate.translate(code);
@@ -1532,7 +1534,19 @@ window.reader = function (config = {}) {
             }, 100);
         },
 
+        supportsBrowserTranslate() {
+            return typeof window.Translator !== 'undefined';
+        },
+
         setLanguage(code) {
+            if (code && !this.supportsBrowserTranslate()) {
+                if (window.quorosToast) {
+                    window.quorosToast.warning('Browser ini belum mendukung terjemahan otomatis. Gunakan Chrome atau Edge versi terbaru.');
+                }
+                // Kembalikan dropdown ke pilihan yang berlaku.
+                document.querySelectorAll('[data-language-select]').forEach(el => { el.value = this.currentLanguage || ''; });
+                return;
+            }
             this.currentLanguage = code || '';
             try {
                 if (code) localStorage.setItem('onetag-translate:lang', code);

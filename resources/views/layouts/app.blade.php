@@ -352,9 +352,12 @@
 
     {{-- Terjemahan halaman (OneTag Translate). Kontainer disembunyikan: pilihan
          bahasa dikendalikan dari panel pengaturan pembaca via window.onetagTranslate.
-         Preferensi tersimpan di localStorage sehingga mengikuti pembaca antar halaman. --}}
+         Preferensi tersimpan di localStorage sehingga mengikuti pembaca antar halaman.
+         engine="browser": hanya memakai Translator API bawaan browser, tanpa
+         me-redirect pembaca keluar situs ke Google Translate. --}}
     <div id="google_translate_element" class="hidden" aria-hidden="true"></div>
     <script src="https://onetagai.com/translate.js"
+            data-engine="browser"
             data-languages="{{ collect(config('quoros.translate_languages'))->pluck('code')->implode(',') }}"
             defer></script>
     @stack('scripts')
